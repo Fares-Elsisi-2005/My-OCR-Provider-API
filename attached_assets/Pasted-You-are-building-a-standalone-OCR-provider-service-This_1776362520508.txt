@@ -1,0 +1,202 @@
+You are building a standalone OCR provider service.
+
+This is NOT part of another project. It must be fully independent and testable with Postman.
+
+---
+
+# 🎯 GOAL
+
+Build a backend API that:
+
+* Accepts image URLs (from Cloudinary)
+* Extracts text + bounding boxes
+* Returns structured JSON
+* Works safely on low resources (1GB RAM)
+* Can handle high load (1000+ users) using a queue
+
+---
+
+# ⚠️ CRITICAL REQUIREMENTS
+
+* DO NOT process images directly inside the request handler
+* MUST use an internal queue
+* MUST process images sequentially (concurrency = 1)
+* MUST reuse a single Tesseract worker
+* MUST NOT crash under load
+
+---
+
+# 🧱 TECH STACK
+
+* Node.js (v20+)
+* Express
+* Tesseract.js
+* Axios
+* PQueue (for queue system)
+* Optional: Sharp (only if needed, but avoid heavy processing)
+
+---
+
+# 📁 PROJECT STRUCTURE
+
+/src
+/controllers
+/services
+/queue
+/utils
+app.js
+server.js
+
+---
+
+# 🌐 API DESIGN
+
+## POST /ocr
+
+Request:
+{
+"images": ["url1", "url2", "url3"]
+}
+
+Rules:
+
+* Max 3 images per request
+* If more → return error
+
+---
+
+## Response:
+
+{
+"results": [
+{
+"imageUrl": "url1",
+"words": [
+{
+"text": "Hello",
+"x": 100,
+"y": 150,
+"width": 80,
+"height": 30
+}
+]
+}
+]
+}
+
+---
+
+# 🧠 INTERNAL PROCESSING FLOW
+
+For each image:
+
+1. Add job to queue
+2. Worker pulls ONE job at a time
+3. Download image via Axios (as buffer)
+4. Pass buffer to Tesseract.js
+5. Extract:
+
+   * word-level text
+   * bounding box
+6. Immediately release buffer memory
+7. Return structured result
+
+---
+
+# 🔥 QUEUE SYSTEM (VERY IMPORTANT)
+
+* Use PQueue
+* concurrency = 1
+
+This ensures:
+
+* no memory explosion
+* stable processing
+
+---
+
+# ⚙️ TESSERACT SETUP
+
+* Initialize worker ONCE at startup
+* DO NOT recreate worker per request
+* Use English language only
+* Extract word-level bounding boxes
+
+---
+
+# 🧯 MEMORY SAFETY RULES
+
+* Process ONE image at a time
+* Never keep multiple image buffers
+* Destroy buffer after OCR
+* Avoid unnecessary transformations
+* Skip resizing (images already optimized)
+
+---
+
+# ⏱️ TIMEOUT HANDLING
+
+* Each image max processing time: 10 seconds
+* If timeout → return error for that image only
+
+---
+
+# 🧪 HEALTH CHECK
+
+GET /health
+
+Response:
+{ "status": "ok" }
+
+---
+
+# 🧪 TESTING
+
+The service must be testable using Postman:
+
+POST /ocr
+{
+"images": ["https://res.cloudinary.com/..."]
+}
+
+---
+
+# 🧠 SCALABILITY DESIGN
+
+Even though this is a single instance:
+
+* design queue so it can scale later
+* do NOT block server threads
+* queue handles multiple incoming requests safely
+
+---
+
+# 🧾 LOGGING
+
+Log:
+
+* queue size
+* processing time per image
+* errors per image
+
+---
+
+# 🚫 DO NOT
+
+* Do NOT use Google Vision
+* Do NOT process images in parallel
+* Do NOT store images on disk
+* Do NOT load all images at once
+
+---
+
+# 🎯 FINAL RESULT
+
+A working OCR API that:
+
+* can process image URLs
+* returns text + positions
+* does not crash under load
+* is ready to be deployed separately
+
+Start building now.

@@ -1,0 +1,6 @@
+node_modules
+dist
+artifacts/api-server/dist
+artifacts/mockup-sandbox/dist
+.git
+.agents

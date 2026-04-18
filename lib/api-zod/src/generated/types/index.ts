@@ -7,3 +7,7 @@
  */
 
 export * from "./healthStatus";
+export * from "./ocrImageResult";
+export * from "./ocrRequest";
+export * from "./ocrResponse";
+export * from "./wordResult";

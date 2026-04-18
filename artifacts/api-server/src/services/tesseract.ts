@@ -12,6 +12,7 @@ export async function getTesseractWorker(): Promise<Worker> {
   initializingPromise = (async () => {
     logger.info("Initializing Tesseract worker...");
     const w = await createWorker("eng", 1, {
+      langPath: ".",
       logger: (m) => {
         if (m.status === "recognizing text") {
           logger.debug({ progress: m.progress }, "Tesseract progress");

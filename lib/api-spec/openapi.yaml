@@ -5,13 +5,15 @@ info:
   version: 0.1.0
   description: API specification
 servers:
-  - url: /api
+  - url: /
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: ocr
+    description: OCR operations
 paths:
-  /healthz:
+  /health:
     get:
       operationId: healthCheck
       tags: [health]
@@ -24,6 +26,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ocr:
+    post:
+      operationId: handleOcr
+      tags: [ocr]
+      summary: Process images for OCR
+      description: Accepts image URLs and returns extracted text + positions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OcrRequest"
+      responses:
+        "200":
+          description: OCR results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OcrResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +54,58 @@ components:
           type: string
       required:
         - status
-
+    OcrRequest:
+      type: object
+      properties:
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          minItems: 1
+          maxItems: 3
+      required:
+        - images
+    OcrResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/OcrImageResult"
+      required:
+        - results
+    OcrImageResult:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          format: uri
+        words:
+          type: array
+          items:
+            $ref: "#/components/schemas/WordResult"
+        error:
+          type: string
+      required:
+        - imageUrl
+        - words
+    WordResult:
+      type: object
+      properties:
+        text:
+          type: string
+        x:
+          type: integer
+        y:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+      required:
+        - text
+        - x
+        - y
+        - width
+        - height

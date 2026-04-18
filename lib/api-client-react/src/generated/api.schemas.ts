@@ -8,3 +8,29 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface OcrRequest {
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  images: string[];
+}
+
+export interface WordResult {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface OcrImageResult {
+  imageUrl: string;
+  words: WordResult[];
+  error?: string;
+}
+
+export interface OcrResponse {
+  results: OcrImageResult[];
+}

@@ -59,6 +59,8 @@ function extractWords(blocks: Block[] | null): WordResult[] {
 async function processImageWithTesseract(buffer: Buffer): Promise<WordResult[]> {
   const worker = await getTesseractWorker();
   const { data } = await worker.recognize(buffer, {}, { blocks: true });
+  // Immediately release buffer reference to free memory as per requirements
+  (buffer as any) = null;
   return extractWords(data.blocks);
 }
 

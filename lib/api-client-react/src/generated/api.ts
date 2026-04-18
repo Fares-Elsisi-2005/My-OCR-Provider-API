@@ -5,18 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type { HealthStatus, OcrRequest, OcrResponse } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -29,7 +32,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
-  return `/api/healthz`;
+  return `/health`;
 };
 
 export const healthCheck = async (
@@ -42,7 +45,7 @@ export const healthCheck = async (
 };
 
 export const getHealthCheckQueryKey = () => {
-  return [`/api/healthz`] as const;
+  return [`/health`] as const;
 };
 
 export const getHealthCheckQueryOptions = <
@@ -99,3 +102,90 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Accepts image URLs and returns extracted text + positions
+ * @summary Process images for OCR
+ */
+export const getHandleOcrUrl = () => {
+  return `/ocr`;
+};
+
+export const handleOcr = async (
+  ocrRequest: OcrRequest,
+  options?: RequestInit,
+): Promise<OcrResponse> => {
+  return customFetch<OcrResponse>(getHandleOcrUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ocrRequest),
+  });
+};
+
+export const getHandleOcrMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof handleOcr>>,
+    TError,
+    { data: BodyType<OcrRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof handleOcr>>,
+  TError,
+  { data: BodyType<OcrRequest> },
+  TContext
+> => {
+  const mutationKey = ["handleOcr"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof handleOcr>>,
+    { data: BodyType<OcrRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return handleOcr(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type HandleOcrMutationResult = NonNullable<
+  Awaited<ReturnType<typeof handleOcr>>
+>;
+export type HandleOcrMutationBody = BodyType<OcrRequest>;
+export type HandleOcrMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Process images for OCR
+ */
+export const useHandleOcr = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof handleOcr>>,
+    TError,
+    { data: BodyType<OcrRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof handleOcr>>,
+  TError,
+  { data: BodyType<OcrRequest> },
+  TContext
+> => {
+  return useMutation(getHandleOcrMutationOptions(options));
+};

@@ -14,3 +14,31 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Accepts image URLs and returns extracted text + positions
+ * @summary Process images for OCR
+ */
+export const handleOcrBodyImagesMax = 3;
+
+export const HandleOcrBody = zod.object({
+  images: zod.array(zod.string().url()).min(1).max(handleOcrBodyImagesMax),
+});
+
+export const HandleOcrResponse = zod.object({
+  results: zod.array(
+    zod.object({
+      imageUrl: zod.string().url(),
+      words: zod.array(
+        zod.object({
+          text: zod.string(),
+          x: zod.number(),
+          y: zod.number(),
+          width: zod.number(),
+          height: zod.number(),
+        }),
+      ),
+      error: zod.string().optional(),
+    }),
+  ),
+});
